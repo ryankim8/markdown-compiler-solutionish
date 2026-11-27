@@ -28,11 +28,14 @@ def _pair(line, delim, open_tag, close_tag):
 
 
 def compile_headers(line):
-    return line
+    import re
+    return re.sub(r'^(#{1,6})\s+(.*)$', lambda m: f'<h{len(m.group(1))}> {m.group(2)}</h{len(m.group(1))}>', line)
 
 
 def compile_italic_star(line):
-    return line
+    if line.count('*') % 2:
+        return line
+    return _pair(line, '*', '<i>', '</i>')
 
 
 def compile_italic_underscore(line):
@@ -44,10 +47,14 @@ def compile_strikethrough(line):
 
 
 def compile_bold_stars(line):
-    return line
+    if line.count('**') % 2:
+        return line
+    return _pair(line, '**', '<b>', '</b>')
 
 
 def compile_bold_underscore(line):
+    if line.count('__') % 2:
+        return line
     return _pair(line, '__', '<b>', '</b>')
 
 
@@ -85,4 +92,12 @@ def compile_links(line):
 
 
 def compile_images(line):
-    return line
+    out = line
+    while '![' in out and '](' in out:
+        i = out.find('![')
+        j = out.find('](', i)
+        k = out.find(')', j)
+        if j < 0 or k < 0:
+            break
+        out = out[:i] + f'<img src="{out[j+2:k]}" alt="{out[i+2:j]}" />' + out[k+1:]
+    return out
